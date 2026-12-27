@@ -161,7 +161,7 @@ class ReaderTests(unittest.TestCase):
         cache = self.root / "metadata/Bilinovel/3338/chapters/https___www_bilinovel_com_novel_3338_123_html.json"
         self.assertTrue(cache.is_file())
         self.assertIn("Complete - 1 chapter - Text only", Path(result["path"]).name)
-        self.assertEqual(Path(result["path"]).parent, self.root / "exports/Bilinovel/3338")
+        self.assertEqual(Path(result["path"]).parent, self.root / "exports/Bilinovel/Test")
         result = self.pull(bilinovel, url, "PDF")
         self.assertTrue(Path(result["path"]).read_bytes().startswith(b"%PDF"))
         self.assertEqual(sorted(p.suffix for p in Path(result["path"]).parent.iterdir()), [".epub", ".pdf"])
@@ -500,7 +500,8 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(report.stem, destination.stem)
         self.assertIn("Partial - 2 chapters - Illustrated", destination.stem)
         self.assertEqual(report.parent.name, "reports")
-        self.assertEqual(report.parent.parent, self.root / "metadata" / destination.parent.relative_to(self.root / "exports"))
+        self.assertEqual(destination.parent, self.root / "exports/Linked chapters/Book")
+        self.assertEqual(report.parent.parent.parent, self.root / "metadata/Linked chapters")
         self.assertEqual(list(destination.parent.iterdir()), [destination])
         with ZipFile(result["path"]) as book:
             self.assertIn(b"<img", book.read("c0.xhtml"))

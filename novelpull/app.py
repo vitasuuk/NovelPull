@@ -8,7 +8,8 @@ import sys
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QFont, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QMessageBox, QSizePolicy, QSplitter, QVBoxLayout, QWidget,
+    QApplication, QHBoxLayout, QMessageBox, QSizePolicy, QSplitter, QSystemTrayIcon,
+    QVBoxLayout, QWidget,
 )
 
 from novelpull.engine import PACKAGE, ROOT, discover_scripts
@@ -38,6 +39,7 @@ class MainWindow(DesktopWindow):
         self.compact_size = None
         self.density = 0
         self.auto_open = False
+        self.tray = None
         self.setMinimumSize(380, 410)
         readers, warnings = discover_scripts()
         layout = QVBoxLayout(self)
@@ -219,12 +221,82 @@ class MainWindow(DesktopWindow):
         self.job.finished.connect(self.finished)
         self.job.start()
 
+    def _notification_icon(self):
+        path = ROOT / "metadata" / "novelpull-icon.png"
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.windowIcon().pixmap(128, 128).save(str(path), "PNG")
+        return path
+
+    def notify_user(self, title, message):
+        """Highlight the window and send a best-effort OS notification."""
+        QApplication.alert(self)
+        text = " ".join(message.splitlines()).strip()
+        if QApplication.platformName() == "offscreen":
+            return
+        try:
+            if sys.platform == "linux" and shutil.which("wslpath"):
+                ps = shutil.which("powershell.exe")
+                if ps:
+                    safe_title = title.replace("'", "''")
+                    safe_text = text.replace("'", "''")
+                    win_icon = subprocess.check_output(
+                        ["wslpath", "-w", str(self._notification_icon())], text=True
+                    ).strip().replace("'", "''")
+                    script = (
+                        "$aumid = 'NovelPull';"
+                        "$reg = \"HKCU:\\Software\\Classes\\AppUserModelId\\$aumid\";"
+                        "$iconDir = Join-Path $env:LOCALAPPDATA 'NovelPull';"
+                        "$icon = Join-Path $iconDir 'icon.png';"
+                        "if (-not (Test-Path $icon)) {"
+                        " New-Item -ItemType Directory -Path $iconDir -Force | Out-Null;"
+                        f" Copy-Item -Path '{win_icon}' -Destination $icon -Force }};"
+                        "if (-not (Test-Path $reg) -or (Get-ItemProperty -Path $reg -ErrorAction SilentlyContinue).DisplayName -ne 'NovelPull' -or -not (Get-ItemProperty -Path $reg -ErrorAction SilentlyContinue).IconUri) {"
+                        " New-Item -Path $reg -Force | Out-Null;"
+                        " Set-ItemProperty -Path $reg -Name 'DisplayName' -Value 'NovelPull';"
+                        " Set-ItemProperty -Path $reg -Name 'IconUri' -Value $icon;"
+                        " Set-ItemProperty -Path $reg -Name 'IconBackgroundColor' -Value 'FF10181C' };"
+                        "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
+                        "$xml = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]::new();"
+                        "$xml.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>');"
+                        "$t = $xml.GetElementsByTagName('text');"
+                        f"$t.Item(0).AppendChild($xml.CreateTextNode('{safe_title}')) > $null;"
+                        f"$t.Item(1).AppendChild($xml.CreateTextNode('{safe_text}')) > $null;"
+                        "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid)"
+                        ".Show([Windows.UI.Notifications.ToastNotification]::new($xml))"
+                    )
+                    subprocess.Popen(
+                        [ps, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script],
+                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    )
+                    return
+            notify_send = shutil.which("notify-send")
+            if sys.platform.startswith("linux") and notify_send:
+                subprocess.Popen(
+                    [notify_send, "--app-name=NovelPull", title, text],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+                return
+            if QSystemTrayIcon.isSystemTrayAvailable():
+                if self.tray is None:
+                    self.tray = QSystemTrayIcon(self.windowIcon(), self)
+                    self.tray.show()
+                self.tray.showMessage(title, text)
+                return
+        except (OSError, subprocess.SubprocessError):
+            pass
+        QApplication.beep()
+
     def report(self, event):
         if event.get("stage") in ("verification", "popup"):
             self.toggle.setChecked(True)
-            self.status.setText("Paused for a popup in Live page" if event["stage"] == "popup"
+            is_popup = event["stage"] == "popup"
+            self.status.setText("Paused for a popup in Live page" if is_popup
                                 else "Paused for verification in Live page")
-            QApplication.alert(self)
+            self.notify_user(
+                "NovelPull — Action needed" if is_popup else "NovelPull — Verification needed",
+                event["message"],
+            )
             self.work.record(event)
             return
         self.work.record(event)
@@ -232,8 +304,11 @@ class MainWindow(DesktopWindow):
         if state:
             status = {"error": "Export failed", "complete": "Export complete",
                       "partial": "Partial export", "stopped": "Export stopped"}
-            self.status.setText(status[state] + "  ·  " + event["message"].splitlines()[0])
+            summary = event["message"].splitlines()[0]
+            self.status.setText(status[state] + "  ·  " + summary)
             self.status.setToolTip(event["message"])
+            if state in ("complete", "partial", "error"):
+                self.notify_user(f"NovelPull — {status[state]}", summary)
         elif event.get("stage") == "writing":
             self.editor.submit.setEnabled(False)
             self.status.setText(event["message"])

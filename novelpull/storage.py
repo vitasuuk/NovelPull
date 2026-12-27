@@ -7,8 +7,12 @@ import re
 from zipfile import BadZipFile, ZipFile
 
 
+def safe_name(title, fallback="Book"):
+    return re.sub(r"[^\w -]", "_", title)[:48].strip(" .") or fallback
+
+
 def export_name(title, when, partial, chapters=None, illustrated=False):
-    title = re.sub(r"[^\w -]", "_", title)[:48].strip() or "Book"
+    title = safe_name(title)
     parts = [title, "Partial" if partial else "Complete"]
     if chapters is not None:
         parts.append(f"{chapters} chapter{'s' if chapters != 1 else ''}")
@@ -33,10 +37,11 @@ class BookStorage:
     root: Path
     script: str
     key: str
+    export_folder: str | None = None
 
     @property
     def exports(self):
-        return self.root / "exports" / self.script / self.key
+        return self.root / "exports" / self.script / (self.export_folder or self.key)
 
     @property
     def metadata(self):

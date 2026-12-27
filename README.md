@@ -48,6 +48,8 @@ On Windows, use `py -m venv .venv` and activate with `.venv\Scripts\Activate.ps1
 4. Drag the divider to change the pane sizes, or press **F6** to hide or show the work pane. Narrow windows stack the panes vertically. You can minimize the app during an export.
 5. Choose **Book exports** in Work view to see the current book's EPUBs and PDFs. **Exports** opens the entire export library. If there were issues, **Reports** opens the folder with the details.
 
+Because larger novels can take a while and sites can occasionally pause for a popup or verification, NovelPull highlights the taskbar and sends a desktop notification when user action is needed or when an export completes, finishes partially, or fails. (Manual **Stop and save** does not send one.) Under WSL it registers a per-user **NovelPull** Windows toast with the app icon; on native Linux it uses `notify-send`, falling back to the system tray or a beep.
+
 Other shortcuts include **Ctrl+L** for the URL field, **Ctrl+Enter** to start an export, and **F1** for the quick guide.
 
 **Stop and save** takes effect between reader operations. Closing during a run requests the same stop and waits for the worker to finish saving. Completed chapters are reused when you run the same script, URL and settings again, even if you change the output format. To fetch revised text, move the corresponding JSON files out of the book's `metadata` chapter folder.
@@ -70,18 +72,18 @@ If the “Unlock more content” popup covers a navigation button, NovelPull loo
 
 ## Find your books
 
-The **Exports** button opens `exports/`. Each script and book ID has its own folder. Filenames show the title, completion status, number of saved chapters, whether artwork is included, and the local date and time. For example, `The Lighthouse - Partial - 2 chapters - Illustrated - 2026-12-26 18-03-18.epub` contains two chapters with images.
+The **Exports** button opens `exports/`. Each script and book title (using the translated English name when available) has its own folder, while resumable data under `metadata/` stays keyed by book ID. Filenames show the title, completion status, number of saved chapters, whether artwork is included, and the local date and time. For example, `The Lighthouse - Partial - 2 chapters - Illustrated - 2026-12-26 18-03-18.epub` contains two chapters with images.
 
 | Folder under the project | Contents |
 | --- | --- |
-| `exports/<script>/<book ID>/` | EPUB and PDF files ready to read or copy |
+| `exports/<script>/<title>/` | EPUB and PDF files ready to read or copy |
 | `metadata/<script>/<book ID>/reports/` | Text reports for skipped entries, missing images and interrupted runs |
 | `metadata/<script>/<book ID>/chapters/` | Saved chapter data used when resuming or changing formats |
 | `metadata/<script>/<book ID>/images/` | Local copies of the artwork |
 | `metadata/<script>/<book ID>/text-backup/` | Original chapters saved before an illustrated upgrade |
 | `metadata/Bilinovel/<book ID>/titles.en.json` | Saved English names for Bilinovel titles |
 
-For the sample Bilinovel book, open `exports/Bilinovel/3338/`. A **Partial** book has a matching `.txt` file under `metadata/Bilinovel/3338/reports/`. If a run ends before it saves any content, it can produce just a report. Each export keeps its own filename so earlier versions remain available.
+For the sample Bilinovel book, open `exports/Bilinovel/Witches and hounds/`. A **Partial** book has a matching `.txt` file under `metadata/Bilinovel/3338/reports/`. If a run ends before it saves any content, it can produce just a report. Each export keeps its own filename so earlier versions remain available.
 
 At startup NovelPull moves existing exports and cached data out of the old mixed `books/` folders. It reads the chapter count and illustration status from older NovelPull EPUBs when available. The book contents stay intact and cached chapters can still be reused.
 

@@ -1,5 +1,6 @@
 """Script discovery, chapter cache and book export. Independent of the desktop UI."""
 
+from dataclasses import replace
 import importlib
 import json
 import pkgutil
@@ -13,7 +14,7 @@ from novelpull import scripts
 from novelpull.export import write
 from novelpull.illustrations import Illustrations
 from novelpull.scripts import ReaderOptions, identifier
-from novelpull.storage import BookStorage
+from novelpull.storage import BookStorage, safe_name
 
 PACKAGE = Path(__file__).resolve().parent
 # Exports, saved chapters and models live beside the package, not inside it.
@@ -195,6 +196,7 @@ def pull(browser, site, raw, fmt, notify, stopped, options=None, on_page=None,
                 notify("Stopped while preparing titles.", state="stopped")
                 return
         title = book.display_title or book.title
+        storage = replace(storage, export_folder=safe_name(title, book_key))
         if include_illustrations:
             options.images = Illustrations(reader, storage.metadata)
         notify(f"{title} · {len(book.entries)} entries", total=len(book.entries),

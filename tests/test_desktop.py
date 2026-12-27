@@ -92,6 +92,44 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(self.work.isHidden())
         self.assertFalse(self.work.docked)
 
+    def test_notifications_for_action_and_completion(self):
+        with patch.object(self.window, "notify_user") as notify:
+            self.window.report({"stage": "popup", "message": "Popup blocking reader.",
+                                "controls": object(), "instruction": "Close the popup."})
+            self.window.report({"stage": "verification", "message": "Verify in Live page.",
+                                "controls": object(), "instruction": "Complete verification."})
+            self.window.report({"state": "complete", "message": "Book · 10 chapters saved\nExtra line"})
+            self.window.report({"state": "partial", "message": "Book · 9 chapters saved"})
+            self.window.report({"state": "error", "message": "Network error"})
+            self.window.report({"state": "stopped", "message": "Stopped by user"})
+        self.assertEqual(notify.call_args_list, [
+            (("NovelPull — Action needed", "Popup blocking reader."),),
+            (("NovelPull — Verification needed", "Verify in Live page."),),
+            (("NovelPull — Export complete", "Book · 10 chapters saved"),),
+            (("NovelPull — Partial export", "Book · 9 chapters saved"),),
+            (("NovelPull — Export failed", "Network error"),),
+        ])
+
+        def which(cmd):
+            return "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" if cmd in ("wslpath", "powershell.exe") else None
+
+        with patch("novelpull.app.sys.platform", "linux"), \
+                patch("novelpull.app.QApplication.platformName", return_value="xcb"), \
+                patch("novelpull.app.QApplication.alert") as alert, \
+                patch("novelpull.app.shutil.which", side_effect=which), \
+                patch.object(self.window, "_notification_icon", return_value=Path("/tmp/novelpull-icon.png")), \
+                patch("novelpull.app.subprocess.check_output", return_value=r"C:\tmp\novelpull-icon.png"), \
+                patch("novelpull.app.subprocess.Popen") as popen:
+            self.window.notify_user("NovelPull — Action needed", "Close 'this'\npopup")
+        alert.assert_called_once_with(self.window)
+        args = popen.call_args.args[0]
+        self.assertEqual(args[-2], "-Command")
+        self.assertIn("$aumid = 'NovelPull'", args[-1])
+        self.assertIn("DisplayName", args[-1])
+        self.assertIn(r"C:\tmp\novelpull-icon.png", args[-1])
+        self.assertIn("Close ''this'' popup", args[-1])
+        self.assertIn("NovelPull — Action needed", args[-1])
+
     def test_window_buttons(self):
         window = self.window
         title = window.titlebar
