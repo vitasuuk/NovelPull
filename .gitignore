@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+
+# Local books, saved chapters and the downloaded title model
+/books/
+/exports/
+/metadata/
+/models/
