@@ -46,7 +46,8 @@ def raster(data):
 
 # Walk the selected chapter content in document order. Nested matches (for
 # example a paragraph and its image) must not emit a second copy of the child.
-_COLLECT = r"""async roots => {
+_COLLECT = r"""async (roots, includeImages) => {
+    includeImages = includeImages !== false;
     const selected = new Set(roots);
     const images = [];
     const blocks = [];
@@ -54,6 +55,31 @@ _COLLECT = r"""async roots => {
     function flush() {
         if (text.trim()) blocks.push(text.trim());
         text = "";
+    }
+    function collapsedTransform(transform) {
+        if (!transform || transform === "none") return false;
+        const m = new DOMMatrixReadOnly(transform);
+        return Math.hypot(m.m11, m.m12, m.m13) < 0.01 || Math.hypot(m.m21, m.m22, m.m23) < 0.01;
+    }
+    function hiddenAncestor(node) {
+        for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+            const s = getComputedStyle(el);
+            if (s.display === "none" || s.contentVisibility === "hidden" ||
+                parseFloat(s.opacity) === 0 || collapsedTransform(s.transform))
+                return true;
+        }
+        return false;
+    }
+    function hiddenElement(node, style) {
+        if (style.display === "none" || style.visibility === "hidden" ||
+            style.contentVisibility === "hidden" || parseFloat(style.opacity) === 0 ||
+            collapsedTransform(style.transform))
+            return true;
+        if (node.tagName === "BR" || node.tagName === "WBR" || node.tagName === "IMG") return false;
+        // Preserve image wrappers that may still be zero-height before lazy images load.
+        if (includeImages && node.querySelector("img")) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.width <= 0.5 || rect.height <= 0.5;
     }
     function walk(node) {
         if (node.nodeType === Node.TEXT_NODE) {
@@ -64,8 +90,9 @@ _COLLECT = r"""async roots => {
             node.matches("script,style,noscript,iframe,button,nav,aside,[hidden],[aria-hidden=true]"))
             return;
         const style = getComputedStyle(node);
-        if (style.display === "none" || style.visibility === "hidden") return;
+        if (hiddenElement(node, style)) return;
         if (node.tagName === "IMG") {
+            if (!includeImages) return;
             flush();
             const img = node;
             img.loading = "eager";
@@ -89,17 +116,11 @@ _COLLECT = r"""async roots => {
     for (const root of roots) {
         let ancestor = root.parentElement;
         while (ancestor && !selected.has(ancestor)) ancestor = ancestor.parentElement;
-        if (ancestor || root.closest("nav,aside,[hidden],[aria-hidden=true]")) continue;
-        if (root.matches("img") || root.querySelector("img")) {
-            walk(root);
-            flush();
-        } else {
-            for (const line of root.innerText.split("\n")) {
-                if (line.trim()) blocks.push(line.trim());
-            }
-        }
+        if (ancestor || root.closest("nav,aside,[hidden],[aria-hidden=true]") || hiddenAncestor(root)) continue;
+        walk(root);
+        flush();
     }
-    if (images.length) {
+    if (includeImages && images.length) {
         await Promise.race([
             Promise.all(images.map(([img]) => img.decode().catch(() => {}))),
             new Promise(resolve => setTimeout(resolve, 10000))
@@ -119,6 +140,10 @@ _COLLECT = r"""async roots => {
     }
     return blocks;
 }"""
+
+
+def collect_visible_text(roots):
+    return roots.evaluate_all(_COLLECT, False)
 
 
 class Illustrations:
@@ -181,7 +206,7 @@ class Illustrations:
         return name
 
     def collect(self, roots, progress):
-        blocks = roots.evaluate_all(_COLLECT)
+        blocks = roots.evaluate_all(_COLLECT, True)
         total = sum(isinstance(block, dict) for block in blocks)
         number = 0
         for block in blocks:

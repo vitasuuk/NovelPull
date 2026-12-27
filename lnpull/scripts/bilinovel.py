@@ -4,6 +4,7 @@ from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import Locator, TimeoutError as ReaderTimeout
 
+from lnpull.illustrations import collect_visible_text
 from lnpull.scripts import Catalog, Entry
 from lnpull.scripts._bilinovel_popup import clear_obstruction
 from lnpull.scripts._bilinovel_titles import prepare_titles
@@ -321,8 +322,7 @@ class _Route:
                 if getattr(options, 'images', None):
                     lines = options.images.collect(page.locator('#acontent p, #acontent img'), progress)
                 else:
-                    text = page.locator('#acontent p').all_inner_texts()
-                    lines = [line.strip() for line in text if line.strip()]
+                    lines = collect_visible_text(page.locator('#acontent p'))
                 if not lines and not page.locator('#acontent img').count():
                     raise ValueError('No readable paragraphs')
                 blocks.extend(lines)

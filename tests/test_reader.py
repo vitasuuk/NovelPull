@@ -399,6 +399,36 @@ class ReaderTests(unittest.TestCase):
             self.assertIn(b"Remaining chapter", book.read("c0.xhtml"))
             self.assertNotIn(b"Incomplete", book.read("c0.xhtml"))
 
+    def test_bilinovel_skips_css_hidden_decoy_paragraphs(self):
+        url = bilinovel.example_url
+        base = url.removesuffix("catalog")
+        self.pages = {
+            url: """<html lang="zh"><h1 class="book-title">Test</h1>
+                <li class="jsChapter"><a href="123.html">Prologue</a></li>""",
+            base + "123.html": """<h1 id="atitle">Prologue</h1>
+                <div id="acontent"><div class="contente">
+                  <p data-k1 style="position:absolute;transform:scale(0)">Later decoy</p>
+                  <p data-k2>Opening</p>
+                  <p data-k3 style="opacity:0">Opacity decoy</p>
+                  <p data-k4 style="font-size:0;line-height:0">Tiny decoy</p>
+                  <p data-k5 style="content-visibility:hidden">CV decoy</p>
+                  <div style="transform:scale(0)"><p data-k6>Wrapped decoy</p></div>
+                  <p data-k7>Middle <span style="transform:scale(0)">inline trap</span>end</p>
+                  <p data-k8>Later decoy</p>
+                </div></div>""",
+        }
+        for illustrated in (True, False):
+            with self.subTest(illustrated=illustrated):
+                tmp = TemporaryDirectory()
+                self.addCleanup(tmp.cleanup)
+                self.root = Path(tmp.name)
+                result = self.pull(bilinovel, url, "EPUB", images=illustrated)
+                self.assertEqual(result["state"], "complete", self.events)
+                body = self.check_epub(result["path"], "zh")
+                xml = ElementTree.fromstring(body)
+                paragraphs = [node.text for node in xml.iter() if node.tag.endswith("}p")]
+                self.assertEqual(paragraphs, ["Opening", "Middle end", "Later decoy"])
+
     def test_bilinovel_images_in_both_formats_and_cache_upgrade(self):
         url = bilinovel.example_url
         base = url.removesuffix("catalog")
