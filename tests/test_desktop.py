@@ -15,9 +15,9 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QToolButton
 
-from lnpull import engine
-from lnpull.app import application, MainWindow
-from lnpull.scripts import bilinovel, linked
+from novelpull import engine
+from novelpull.app import application, MainWindow
+from novelpull.scripts import bilinovel, linked
 
 
 class DesktopTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class DesktopTests(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self):
-        with patch("lnpull.app.discover_scripts", return_value=({"one": bilinovel, "two": linked}, [])):
+        with patch("novelpull.app.discover_scripts", return_value=({"one": bilinovel, "two": linked}, [])):
             self.window = MainWindow()
         self.editor = self.window.editor
         self.work = self.window.work

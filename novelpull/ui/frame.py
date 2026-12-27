@@ -3,7 +3,7 @@
 from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QWidget
 
-from lnpull.ui.icons import icon
+from novelpull.ui.icons import icon
 
 
 class TitleBar(QWidget):
@@ -20,7 +20,7 @@ class TitleBar(QWidget):
         mark.setPixmap(icon("logo", "#72dfc2").pixmap(21, 21))
         layout.addWidget(mark)
         layout.addSpacing(9)
-        brand = QLabel("LNPull")
+        brand = QLabel("NovelPull")
         brand.setObjectName("brand")
         layout.addWidget(brand)
         layout.addStretch()
@@ -84,7 +84,7 @@ class ResizeHandle(QWidget):
 class DesktopWindow(QWidget):
     def __init__(self):
         super().__init__(None, Qt.Window | Qt.FramelessWindowHint)
-        self.setWindowTitle("LNPull")
+        self.setWindowTitle("NovelPull")
         self.setWindowIcon(icon("logo", "#72dfc2"))
         self.titlebar = TitleBar(self)
         self.handles = [

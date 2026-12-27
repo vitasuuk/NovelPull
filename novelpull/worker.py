@@ -7,7 +7,7 @@ from time import monotonic
 from playwright.sync_api import Error, sync_playwright
 from PySide6.QtCore import QThread, Signal
 
-from lnpull.engine import pull
+from novelpull.engine import pull
 
 
 class ExportJob(QThread):

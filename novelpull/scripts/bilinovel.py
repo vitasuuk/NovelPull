@@ -4,11 +4,11 @@ from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import Locator, TimeoutError as ReaderTimeout
 
-from lnpull.illustrations import collect_visible_text
-from lnpull.scripts import Catalog, Entry
-from lnpull.scripts._bilinovel_popup import clear_obstruction
-from lnpull.scripts._bilinovel_titles import prepare_titles
-from lnpull.scripts._navigation import navigate
+from novelpull.illustrations import collect_visible_text
+from novelpull.scripts import Catalog, Entry
+from novelpull.scripts._bilinovel_popup import clear_obstruction
+from novelpull.scripts._bilinovel_titles import prepare_titles
+from novelpull.scripts._navigation import navigate
 
 name = 'Bilinovel'
 description = 'bilinovel.com'

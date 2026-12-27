@@ -2,8 +2,8 @@
 
 from urllib.parse import urldefrag, urlsplit
 
-from lnpull.scripts import Catalog, Entry, identifier
-from lnpull.scripts._navigation import navigate
+from novelpull.scripts import Catalog, Entry, identifier
+from novelpull.scripts._navigation import navigate
 
 name = "Linked chapters"
 description = "CSS selectors"

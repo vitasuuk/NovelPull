@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from lnpull.ui.icons import icon
+from novelpull.ui.icons import icon
 
 
 def label(text, role="fieldLabel"):
@@ -87,7 +87,7 @@ class ExportEditor(QWidget):
         self.scroll.setWidget(form)
 
         self.script_folder = button("Scripts folder", "folder", "link")
-        self.script_folder.setToolTip("Place trusted Python scripts here, then restart LNPull")
+        self.script_folder.setToolTip("Place trusted Python scripts here, then restart NovelPull")
         self.script_folder.clicked.connect(self.scripts_requested)
         self.form.addLayout(self.heading("Website script", self.script_folder))
         self.scripts = QListWidget()

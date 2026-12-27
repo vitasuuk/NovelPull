@@ -5,7 +5,7 @@ import re
 from functools import lru_cache
 from unicodedata import normalize
 
-from lnpull.setup_titles import MODEL
+from novelpull.setup_titles import MODEL
 
 
 CHINESE = re.compile(r"[\u3400-\u9fff]")
@@ -102,7 +102,7 @@ def _translations(title, labels, path, notify, stopped):
             try:
                 english.update(zip(batch, _translate(batch)))
             except (ImportError, RuntimeError, ValueError, OSError) as exc:
-                notify(f"Some titles will use their original names. Run python -m lnpull.setup_titles. {exc}")
+                notify(f"Some titles will use their original names. Run python -m novelpull.setup_titles. {exc}")
                 break
     changed = False
     for label, (prefix, text, suffix) in parts.items():

@@ -9,11 +9,11 @@ from pathlib import Path
 
 from playwright.sync_api import Error
 
-from lnpull import scripts
-from lnpull.export import write
-from lnpull.illustrations import Illustrations
-from lnpull.scripts import ReaderOptions, identifier
-from lnpull.storage import BookStorage
+from novelpull import scripts
+from novelpull.export import write
+from novelpull.illustrations import Illustrations
+from novelpull.scripts import ReaderOptions, identifier
+from novelpull.storage import BookStorage
 
 PACKAGE = Path(__file__).resolve().parent
 # Exports, saved chapters and models live beside the package, not inside it.

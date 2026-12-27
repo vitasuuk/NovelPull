@@ -107,7 +107,7 @@ LEGACY_NAME = re.compile(r"(.+) (\d{8}-\d{6})( \(partial\))?(?: \(\d+\))?")
 
 
 def _legacy_name(stem, books):
-    """Read the original LNPull EPUB's file list without rewriting the book."""
+    """Read the original NovelPull EPUB's file list without rewriting the book."""
     match = LEGACY_NAME.fullmatch(stem)
     if not match:
         return stem

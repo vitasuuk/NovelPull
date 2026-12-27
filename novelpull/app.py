@@ -1,4 +1,4 @@
-"""LNPull desktop window and startup."""
+"""NovelPull desktop window and startup."""
 
 import os
 import shutil
@@ -11,12 +11,12 @@ from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QMessageBox, QSizePolicy, QSplitter, QVBoxLayout, QWidget,
 )
 
-from lnpull.engine import PACKAGE, ROOT, discover_scripts
-from lnpull.storage import migrate_library
-from lnpull.ui.editor import ExportEditor, button, label
-from lnpull.ui.frame import DesktopWindow
-from lnpull.ui.work import WorkPane
-from lnpull.worker import ExportJob
+from novelpull.engine import PACKAGE, ROOT, discover_scripts
+from novelpull.storage import migrate_library
+from novelpull.ui.editor import ExportEditor, button, label
+from novelpull.ui.frame import DesktopWindow
+from novelpull.ui.work import WorkPane
+from novelpull.worker import ExportJob
 
 
 def application():
@@ -24,7 +24,7 @@ def application():
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     QApplication.setAttribute(Qt.AA_UseStyleSheetPropagationInWidgetStyles)
     app = QApplication(sys.argv)
-    app.setApplicationName("LNPull")
+    app.setApplicationName("NovelPull")
     app.setStyle("Fusion")
     app.setStyleSheet((PACKAGE / "ui" / "desktop.qss").read_text("utf8"))
     return app
@@ -100,7 +100,7 @@ class MainWindow(DesktopWindow):
 
     def show_help(self):
         QMessageBox.information(
-            self, "LNPull",
+            self, "NovelPull",
             "Select a website script, paste a book link and choose EPUB or PDF. "
             "Include illustrations embeds artwork in the book. Clear it for a text-only copy. "
             "Linked chapters takes CSS selectors for sites with a single list of links.\n\n"

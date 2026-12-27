@@ -12,9 +12,9 @@ from playwright.sync_api import Error, sync_playwright
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QImage
 
-from lnpull import engine
-from lnpull import scripts
-from lnpull.scripts import bilinovel, linked
+from novelpull import engine
+from novelpull import scripts
+from novelpull.scripts import bilinovel, linked
 
 
 def picture(fmt="PNG"):
@@ -92,7 +92,7 @@ class ReaderTests(unittest.TestCase):
 
     def test_script_discovery(self):
         (self.root / "example_reader.py").write_text(
-            'from lnpull.scripts.linked import catalog, index, chapter\nname = "Example"\n'
+            'from novelpull.scripts.linked import catalog, index, chapter\nname = "Example"\n'
         )
         (self.root / "broken_reader.py").write_text('raise ValueError("Broken example")')
         with patch.object(scripts, "__path__", [*scripts.__path__, str(self.root)]):
@@ -115,7 +115,7 @@ class ReaderTests(unittest.TestCase):
                   {"status": 502, "body": "<p>Bad gateway</p>"}],
             chapter: [{"status": 429, "headers": {"Retry-After": "37"}, "body": ""}],
         }
-        with patch("lnpull.scripts._navigation._wait") as wait:
+        with patch("novelpull.scripts._navigation._wait") as wait:
             result = self.pull(bilinovel, url, "EPUB")
         self.assertEqual(result["state"], "complete", self.events)
         self.assertIn("Recovered", self.check_epub(result["path"], "zh"))
@@ -134,7 +134,7 @@ class ReaderTests(unittest.TestCase):
         cache.write_text('["One", ["Saved"]]')
         for status, headers, attempts in [(403, {}, 1), (429, {}, 1),
                                           (503, {"Retry-After": "3600"}, 1), (504, {}, 3)]:
-            with self.subTest(status=status), patch("lnpull.scripts._navigation._wait"):
+            with self.subTest(status=status), patch("novelpull.scripts._navigation._wait"):
                 self.hits.clear()
                 self.failures[url] = [{"status": status, "headers": headers, "body": ""}] * attempts
                 with self.assertRaisesRegex(Error, f"Catalog .*HTTP {status}"):
@@ -180,7 +180,7 @@ class ReaderTests(unittest.TestCase):
                 <script>window.ReadParams={url_next:'/novel/3338/catalog'}</script>""",
         }
         names = {"星空": "Starry Sky", "起点": "Beginning", "谢肉节": "Carnival"}
-        with patch("lnpull.scripts._bilinovel_titles._translate",
+        with patch("novelpull.scripts._bilinovel_titles._translate",
                    side_effect=lambda batch: [names[x] for x in batch]):
             result = self.pull(bilinovel, url, "EPUB")
         self.assertEqual(result["state"], "partial", self.events)
@@ -199,7 +199,7 @@ class ReaderTests(unittest.TestCase):
         body = self.check_epub(path, "zh")
         self.assertIn("序章 起点", body)
         self.assertIn("这是原文。", body)
-        with patch("lnpull.scripts._bilinovel_titles._translate") as translate:
+        with patch("novelpull.scripts._bilinovel_titles._translate") as translate:
             again = self.pull(bilinovel, url, "PDF")
         translate.assert_not_called()
         self.assertTrue(Path(again["path"]).name.startswith("Starry Sky - Partial - 1 chapter"))

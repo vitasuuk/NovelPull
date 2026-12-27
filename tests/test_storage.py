@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from lnpull.storage import BookStorage, migrate_library
+from novelpull.storage import BookStorage, migrate_library
 
 
 class StorageTests(unittest.TestCase):

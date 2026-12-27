@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from lnpull.scripts import Catalog, Entry, ReaderOptions, bilinovel
-from lnpull.scripts import _bilinovel_titles as titles
+from novelpull.scripts import Catalog, Entry, ReaderOptions, bilinovel
+from novelpull.scripts import _bilinovel_titles as titles
 
 
 class TitleTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class TitleTests(unittest.TestCase):
             bilinovel.prepare_titles(self.book, self.metadata, self.options)
         self.assertEqual(self.book.display_title, self.book.title)
         self.assertEqual(self.cache.read_text("utf8"), "broken")
-        self.assertIn("lnpull.setup_titles", " ".join(self.messages))
+        self.assertIn("novelpull.setup_titles", " ".join(self.messages))
 
     @unittest.skipUnless((titles.MODEL / "model/model.bin").is_file(), "Model not installed")
     def test_local_model(self):

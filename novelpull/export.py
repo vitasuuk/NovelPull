@@ -4,7 +4,7 @@ from html import escape
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-from lnpull.illustrations import MEDIA_TYPES, image_path
+from novelpull.illustrations import MEDIA_TYPES, image_path
 
 
 def document(title, body, language):
@@ -36,7 +36,7 @@ def write(path, title, chapters, browser, language="und", *, metadata=None):
     images = {}
     # Intercept the PDF renderer's image requests locally. This keeps large books
     # out of a single base64-encoded HTML string and needs no network access.
-    prefix = "https://lnpull.invalid/" if path.suffix == ".pdf" else ""
+    prefix = "https://novelpull.invalid/" if path.suffix == ".pdf" else ""
 
     def render(block):
         if isinstance(block, str):

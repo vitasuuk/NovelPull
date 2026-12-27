@@ -10,8 +10,8 @@ from PySide6.QtWidgets import (
     QSizePolicy, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from lnpull.ui.editor import button, label
-from lnpull.ui.icons import icon
+from novelpull.ui.editor import button, label
+from novelpull.ui.icons import icon
 
 
 class PageView(QWidget):
